@@ -27,7 +27,9 @@ public class Scheduler {
         long when = Math.max(a.time, System.currentTimeMillis() + 1000);
         try {
             am.setAlarmClock(new AlarmManager.AlarmClockInfo(when, show), pi(c, a.id));
-            Diag.log(c, "جدولت (alarmClock) بعد " + (when - System.currentTimeMillis()) / 1000 + " ثانية");
+            String can = android.os.Build.VERSION.SDK_INT >= 31 ? String.valueOf(am.canScheduleExactAlarms()) : "n/a";
+            AlarmManager.AlarmClockInfo nx = am.getNextAlarmClock();
+            Diag.log(c, "اتسجل منبه للموعد '" + a.title + "' الساعة " + new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(new java.util.Date(when)) + " (بعد " + (when - System.currentTimeMillis()) / 1000 + " ث) | دقيق مسموح=" + can + " | النظام شايف منبه جاي=" + (nx != null));
         } catch (Throwable t) {
             Diag.log(c, "alarmClock فشل: " + t.getMessage());
             try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi(c, a.id)); } catch (Throwable t2) { }

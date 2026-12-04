@@ -123,12 +123,13 @@ public class MainActivity extends Activity {
     }
 
     android.os.Handler ah = new android.os.Handler(android.os.Looper.getMainLooper());
-    Runnable auto = new Runnable() { @Override public void run() { try { refresh(); } catch (Throwable t) { } ah.postDelayed(this, 3000); } };
-    @Override protected void onResume() { super.onResume(); GuardService.ensure(this); ah.removeCallbacks(auto); ah.post(auto); }
+    Runnable auto = new Runnable() { @Override public void run() { try { refreshList(); } catch (Throwable t) { } ah.postDelayed(this, 3000); } };
+    @Override protected void onResume() { super.onResume(); Diag.log(this, "فتحت التطبيق"); try { refresh(); } catch (Throwable t) { } GuardService.ensure(this); ah.removeCallbacks(auto); ah.post(auto); }
     @Override protected void onPause() { super.onPause(); ah.removeCallbacks(auto); }
 
-    void refresh() {
-        Scheduler.rescheduleAll(this);
+    void refresh() { Scheduler.rescheduleAll(this); refreshList(); }
+
+    void refreshList() {
         List<Appt> l = Appt.all(this);
         Collections.sort(l, (x, y) -> {
             if (x.enabled != y.enabled) return x.enabled ? -1 : 1;

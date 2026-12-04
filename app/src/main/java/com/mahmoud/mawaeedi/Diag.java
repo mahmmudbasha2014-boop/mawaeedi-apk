@@ -12,7 +12,7 @@ public class Diag {
             String old = Appt.sp(c).getString("diag", "");
             String[] ls = old.isEmpty() ? new String[0] : old.split("\n");
             StringBuilder sb = new StringBuilder();
-            int from = Math.max(0, ls.length - 14);
+            int from = Math.max(0, ls.length - 19);
             for (int i = from; i < ls.length; i++) sb.append(ls[i]).append("\n");
             sb.append(t).append("  ").append(m);
             Appt.sp(c).edit().putString("diag", sb.toString()).commit();
