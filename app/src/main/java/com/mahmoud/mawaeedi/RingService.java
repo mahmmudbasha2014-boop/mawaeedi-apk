@@ -83,6 +83,11 @@ public class RingService extends Service {
         wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mawaeedi:ring");
         wl.acquire(3 * 60000L);
 
+        try {
+            PowerManager.WakeLock sc = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE, "mawaeedi:screen");
+            sc.acquire(20000L);
+            Diag.log(this, "صحّيت الشاشة");
+        } catch (Throwable t) { Diag.log(this, "تصحية الشاشة فشلت: " + t.getMessage()); }
         play(a);
         // reschedule or disable
         if (a.time <= System.currentTimeMillis() + 60000L) Appt.advance(this, a);

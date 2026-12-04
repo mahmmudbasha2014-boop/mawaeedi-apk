@@ -16,7 +16,7 @@ for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(
 else: print('NOT FOUND',sys.argv[1])
 P
 }
-diag() { adb shell run-as $P cat shared_prefs/*.xml 2>&1 | grep -o 'name="diag">[^<]*' | sed 's/&#10;/\n/g' > out/$1; }
+diag() { adb shell "run-as $P sh -c 'cat shared_prefs/*.xml'" > out/prefs-$1 2>&1; grep -o 'name="diag">[^<]*' out/prefs-$1 | sed 's/&#10;/\n/g' > out/$1; }
 adb shell cmd locale set-app-locales $P --locales ar-EG >/dev/null 2>&1
 adb install -r $APK > out/install.txt 2>&1
 adb shell pm revoke $P android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
@@ -45,8 +45,9 @@ adb shell dumpsys audio | grep -iE "mawaeedi|AudioPlaybackConfiguration|player" 
 adb shell dumpsys notification --noredact | grep -A10 "pkg=$P" | head -30 > out/notif-B.txt 2>&1
 tapt 'إيقاف' >> out/tap.txt; sleep 2
 # ---- C: app in background (home) + screen off
-adb shell am start -W -n $P/.MainActivity > /dev/null 2>&1; sleep 2
-tapt 'تجربة' >> out/tap.txt
+adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity > /dev/null 2>&1; sleep 3
+shot C0-before
+tapt 'تجربة التنبيه بعد' >> out/tap.txt
 sleep 1
 adb shell input keyevent 3
 adb shell input keyevent 26
