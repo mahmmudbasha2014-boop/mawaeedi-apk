@@ -1,29 +1,11 @@
 #!/bin/bash
 mkdir -p out
 P=com.mahmoud.mawaeedi
-# ---- v1.0 (what the user installed): does it launch?
-adb install -r v10.apk > out/v10-install.txt 2>&1
-adb shell pm grant $P android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
-adb shell cmd locale set-app-locales $P --locales ar-EG > out/v10-locale.txt 2>&1
-adb logcat -c
-adb shell am start -W -n $P/.MainActivity > out/v10-start.txt 2>&1
-sleep 6
-adb exec-out screencap -p > out/v10-main.png
-adb logcat -d | grep -E "FATAL EXCEPTION|Caused by|SecurityException.*mawaeedi|at com.mahmoud" | head -30 > out/v10-crash.txt
-adb shell pidof $P > out/v10-pid.txt 2>&1
-adb uninstall $P >/dev/null 2>&1
-# ---- current build
 APK=app/build/outputs/apk/debug/app-debug.apk
-adb install -r $APK > out/install.txt 2>&1
-adb shell pm grant $P android.permission.POST_NOTIFICATIONS >> out/install.txt 2>&1
-adb shell cmd locale set-app-locales $P --locales ar-EG > out/locale.txt 2>&1
-adb logcat -c
-adb shell am start -W -n $P/.MainActivity > out/start.txt 2>&1
-sleep 6
-adb exec-out screencap -p > out/1-main.png
-adb shell pidof $P > out/pid-launch.txt 2>&1
-tapt() { # tap element containing text $1 using fresh dump
-  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml out/u.xml >/dev/null 2>&1
+shot() { adb exec-out screencap -p > out/$1.png; }
+dumpui() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml out/u.xml >/dev/null 2>&1; }
+tapt() {
+  dumpui
   python3 - "$1" <<'P'
 import re,subprocess,sys
 x=open('out/u.xml',encoding='utf8').read()
@@ -34,28 +16,47 @@ for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(
 else: print('NOT FOUND',sys.argv[1])
 P
 }
-tapt 'لاحقاً' > out/tap.txt; sleep 1
-# add a real appointment through the edit screen
-tapt 'موعد جديد' >> out/tap.txt; sleep 2
-adb exec-out screencap -p > out/2-edit.png
-tapt 'حفظ' >> out/tap.txt; sleep 2
-adb exec-out screencap -p > out/3-after-save.png
-adb shell pidof $P > out/pid-after-save.txt 2>&1
-adb shell dumpsys alarm | grep -B2 -A6 "$P" | head -40 > out/alarm-after-save.txt
-# test button
-tapt 'تجربة' >> out/tap.txt
-sleep 16
-adb exec-out screencap -p > out/4-ring.png
-adb shell pidof $P > out/pid-after-ring.txt 2>&1
-adb shell dumpsys activity services $P > out/services.txt 2>&1
-adb shell dumpsys audio | grep -iE "mawaeedi|AudioPlaybackConfiguration" | head -10 > out/audio.txt 2>&1
-adb shell dumpsys notification --noredact | grep -A12 "pkg=$P" | head -30 > out/notif.txt 2>&1
-adb logcat -d | grep -E "FATAL EXCEPTION|Caused by|at com.mahmoud|SecurityException" | head -40 > out/crash.txt
-# simulate reboot broadcast: alarms cleared then BOOT_COMPLETED must restore
+diag() { adb shell run-as $P cat shared_prefs/*.xml 2>&1 | grep -o 'name="diag">[^<]*' | sed 's/&#10;/\n/g' > out/$1; }
+adb shell cmd locale set-app-locales $P --locales ar-EG >/dev/null 2>&1
+adb install -r $APK > out/install.txt 2>&1
+adb shell pm revoke $P android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+adb shell cmd locale set-app-locales $P --locales ar-EG > out/locale.txt 2>&1
+adb logcat -c
+# ---- A: first launch without notification permission
+adb shell am start -W -n $P/.MainActivity > out/start.txt 2>&1
+sleep 5
+shot A1-first-launch
+tapt 'السماح' > out/tap.txt; tapt 'Allow' >> out/tap.txt; sleep 2
+shot A2-perm-page
+adb shell input keyevent 4; sleep 1
+shot A3-main-banner
+# ---- B: permission granted, 10-second test button, app in foreground
+adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell am force-stop $P
-adb shell dumpsys alarm | grep -c "$P" > out/alarms-after-forcestop.txt
-adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -p $P > out/boot-bc.txt 2>&1
+adb shell am start -W -n $P/.MainActivity > out/start2.txt 2>&1
 sleep 3
-adb shell dumpsys alarm | grep -B2 -A6 "$P" | head -30 > out/alarm-after-boot.txt
-adb shell dumpsys alarm | grep -c "$P" > out/alarms-after-boot.txt
-adb logcat -d | grep -E "FATAL EXCEPTION" | head > out/crash2.txt
+adb shell input keyevent 4; sleep 1
+shot B1-main
+tapt 'تجربة' >> out/tap.txt
+sleep 15
+shot B2-ring-foreground
+diag diag-B.txt
+adb shell dumpsys audio | grep -iE "mawaeedi|AudioPlaybackConfiguration|player" | head -10 > out/audio-B.txt 2>&1
+adb shell dumpsys notification --noredact | grep -A10 "pkg=$P" | head -30 > out/notif-B.txt 2>&1
+tapt 'إيقاف' >> out/tap.txt; sleep 2
+# ---- C: app in background (home) + screen off
+adb shell am start -W -n $P/.MainActivity > /dev/null 2>&1; sleep 2
+tapt 'تجربة' >> out/tap.txt
+sleep 1
+adb shell input keyevent 3
+adb shell input keyevent 26
+sleep 14
+shot C1-ring-screen-off-background
+diag diag-C.txt
+adb shell dumpsys audio | grep -iE "mawaeedi|AudioPlaybackConfiguration|player" | head -10 > out/audio-C.txt 2>&1
+adb shell dumpsys power | grep -E "mWakefulness=|Display Power" > out/power-C.txt 2>&1
+adb logcat -d | grep -E "FATAL EXCEPTION|Caused by|at com.mahmoud|SecurityException" | head -40 > out/crash.txt
+# ---- D: reboot receiver
+adb shell am force-stop $P
+adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -p $P > out/boot-bc.txt 2>&1
+sleep 2; adb shell dumpsys alarm | grep -c "$P" > out/alarms-after-boot.txt

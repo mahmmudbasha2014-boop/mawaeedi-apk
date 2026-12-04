@@ -11,6 +11,7 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <application
         android:label="مواعيدي"
         android:icon="@mipmap/ic_launcher"
@@ -22,6 +23,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name=".PermActivity"/>
         <activity android:name=".EditActivity" android:windowSoftInputMode="adjustResize"/>
         <activity android:name=".RingActivity" android:exported="false"
             android:showWhenLocked="true" android:turnScreenOn="true"

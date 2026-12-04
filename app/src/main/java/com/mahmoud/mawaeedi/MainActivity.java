@@ -80,9 +80,19 @@ public class MainActivity extends Activity {
         test.setGravity(Gravity.CENTER);
         test.setPadding(0, Ui.dp(this, 10), 0, 0);
         bar.addView(test);
+        TextView st = Ui.text(this, "الأذونات وحالة آخر تنبيه", 13, 0xFF5E6F6C, false);
+        st.setGravity(Gravity.CENTER);
+        st.setPadding(0, Ui.dp(this, 8), 0, 0);
+        bar.addView(st);
+        st.setOnClickListener(v -> startActivity(new Intent(this, PermActivity.class)));
         root.addView(bar, bp);
         add.setOnClickListener(v -> startActivity(new Intent(this, EditActivity.class)));
         test.setOnClickListener(v -> {
+            if (!PermActivity.notifOk(this)) {
+                Toast.makeText(this, "الإشعارات مقفولة. فعّلها الأول", Toast.LENGTH_LONG).show();
+                startActivity(new Intent(this, PermActivity.class));
+                return;
+            }
             Appt a = new Appt();
             a.id = System.currentTimeMillis();
             a.title = "تجربة التنبيه";
@@ -97,15 +107,10 @@ public class MainActivity extends Activity {
         setContentView(root);
 
         android.content.SharedPreferences sp = Appt.sp(this);
-        if (!sp.getBoolean("intro", false)) {
-            sp.edit().putBoolean("intro", true).commit();
-            new android.app.AlertDialog.Builder(this).setTitle("عشان التنبيه يشتغل في معاده")
-                .setMessage("١) اسمح بالإشعارات.\n٢) اضغط «ضبط البطارية» ووافق على «بدون قيود».\n٣) في موبايل شاومي: فعّل «التشغيل التلقائي» للتطبيق.\n\nبعدها جرّب زر «تجربة التنبيه بعد ١٠ ثواني».")
-                .setPositiveButton("ضبط البطارية", (dd, w) -> { askBattery(); })
-                .setNegativeButton("لاحقاً", null).show();
+        if (!sp.getBoolean("intro2", false)) {
+            sp.edit().putBoolean("intro2", true).commit();
+            startActivity(new Intent(this, PermActivity.class));
         }
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
     }
 
     @Override protected void onResume() { super.onResume(); refresh(); }
@@ -124,42 +129,11 @@ public class MainActivity extends Activity {
     }
 
     void checkWarn() {
-        StringBuilder sb = new StringBuilder();
-        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        if (!nm.areNotificationsEnabled()) sb.append("• الإشعارات مقفولة. فعّلها من إعدادات التطبيق عشان التنبيه يظهر.\n");
-        if (Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent()) sb.append("• فعّل «الإشعارات بملء الشاشة» عشان شاشة التنبيه تظهر والموبايل مقفول.\n");
-        if (Build.MANUFACTURER.toLowerCase().contains("xiaomi") || Build.MANUFACTURER.toLowerCase().contains("redmi") || Build.MANUFACTURER.toLowerCase().contains("poco"))
-            sb.append("• موبايل شاومي: فعّل «التشغيل التلقائي» وخلي توفير البطارية «بدون قيود» للتطبيق. اضغط هنا.");
-        try {
-            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
-            if (!pm.isIgnoringBatteryOptimizations(getPackageName())) sb.append("• البطارية: اضغط هنا واختار «بدون قيود» عشان النظام ما يوقفش التنبيه.\n");
-        } catch (Exception e) { }
-        if (sb.length() == 0) { warn.setVisibility(View.GONE); return; }
-        warn.setText(sb.toString().trim());
+        java.util.List<String> m = PermActivity.missing(this);
+        if (m.isEmpty()) { warn.setVisibility(View.GONE); return; }
+        warn.setText("• لسه ناقص: " + android.text.TextUtils.join("، ", m) + ".\nاضغط هنا واضبطهم عشان التنبيه يضرب في وقته.");
         warn.setVisibility(View.VISIBLE);
-        warn.setOnClickListener(v -> openFix());
-    }
-
-    void askBattery() {
-        try {
-            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
-            if (!pm.isIgnoringBatteryOptimizations(getPackageName()))
-                startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
-        } catch (Exception e) { }
-    }
-
-    void openFix() {
-        askBattery();
-        try {
-            Intent i = new Intent();
-            i.setComponent(new ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"));
-            startActivity(i);
-            Toast.makeText(this, "فعّل «مواعيدي» في القائمة، وبعدها خلّي البطارية بدون قيود", Toast.LENGTH_LONG).show();
-            return;
-        } catch (Exception e) { }
-        try {
-            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
-        } catch (Exception e) { }
+        warn.setOnClickListener(v -> startActivity(new Intent(this, PermActivity.class)));
     }
 
     View card(Appt a) {

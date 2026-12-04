@@ -36,10 +36,11 @@ public class RingService extends Service {
             finishRing();
             return START_NOT_STICKY;
         }
-        long id = in.getLongExtra("id", -1);
+        long id = in == null ? -1 : in.getLongExtra("id", -1);
         Appt a = Appt.get(this, id);
-        if (a == null) { stopSelf(); return START_NOT_STICKY; }
+        if (a == null) { Diag.log(this, "الخدمة: الموعد مش موجود"); stopSelf(); return START_NOT_STICKY; }
         curId = id;
+        Diag.log(this, "الخدمة بدأت");
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         NotificationChannel ch = new NotificationChannel(CH, "تنبيه المواعيد", NotificationManager.IMPORTANCE_HIGH);
         ch.setSound(null, null);
@@ -67,11 +68,16 @@ public class RingService extends Service {
         } catch (Throwable t) {
           n = new Notification.Builder(this, CH).setSmallIcon(R.drawable.ic_stat).setContentTitle(a.title.isEmpty() ? "موعد" : a.title).setContentIntent(fpi).setFullScreenIntent(fpi, true).build();
         }
-        if (Build.VERSION.SDK_INT >= 29) startForeground(77, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-        else startForeground(77, n);
+        try {
+            if (Build.VERSION.SDK_INT >= 29) startForeground(77, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            else startForeground(77, n);
+            Diag.log(this, "الإشعار ظهر (إشعارات مفعّلة: " + nm.areNotificationsEnabled() + ")");
+        } catch (Throwable t) {
+            Diag.log(this, "فشل startForeground: " + t.getClass().getSimpleName() + " " + t.getMessage());
+        }
 
         // also try opening the ring screen directly (works when app allowed to show over lock screen)
-        try { startActivity(full); } catch (Exception e) { }
+        try { startActivity(full); Diag.log(this, "فتحت شاشة التنبيه"); } catch (Throwable e) { Diag.log(this, "شاشة التنبيه ما اتفتحتش: " + e.getMessage()); }
 
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mawaeedi:ring");
@@ -93,9 +99,13 @@ public class RingService extends Service {
         if (u == null) u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
         boolean ok = tryPlay(u);
         if (!ok) ok = tryPlay(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
-        if (!ok) tryPlay(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE));
+        if (!ok) ok = tryPlay(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE));
+        if (!ok) ok = tryPlay(Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.alarm_fallback));
+        Diag.log(this, ok ? "الصوت اشتغل" : "الصوت فشل");
+        if (!ok) AlarmReceiver.fallback(this, a, a.id);
+        try { AudioManager am0 = (AudioManager) getSystemService(AUDIO_SERVICE); Diag.log(this, "مستوى صوت المنبه " + am0.getStreamVolume(AudioManager.STREAM_ALARM) + "/" + am0.getStreamMaxVolume(AudioManager.STREAM_ALARM)); } catch (Throwable t) { }
         vib = (Vibrator) getSystemService(VIBRATOR_SERVICE);
-        if (vib != null) vib.vibrate(VibrationEffect.createWaveform(new long[]{0, 700, 500}, 0));
+        try { if (vib != null) vib.vibrate(VibrationEffect.createWaveform(new long[]{0, 700, 500}, 0)); } catch (Throwable t) { }
     }
 
     boolean tryPlay(Uri u) {
@@ -111,7 +121,8 @@ public class RingService extends Service {
             if (am.getStreamVolume(AudioManager.STREAM_ALARM) < max * 0.6) am.setStreamVolume(AudioManager.STREAM_ALARM, (int) Math.ceil(max * 0.7), 0);
             mp.start();
             return true;
-        } catch (Exception e) {
+        } catch (Throwable e) {
+            Diag.log(this, "مشغّل الصوت: " + e.getClass().getSimpleName() + " " + e.getMessage());
             try { if (mp != null) mp.release(); } catch (Exception x) { }
             mp = null;
             return false;
