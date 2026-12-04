@@ -35,5 +35,5 @@ public class Ui {
     }
     static String full(long t) { return new SimpleDateFormat("EEEE d MMMM yyyy", AR).format(new Date(t)); }
     static String timeOnly(long t) { return new SimpleDateFormat("h:mm a", AR).format(new Date(t)); }
-    static String repeatName(int r) { return r == 1 ? "كل يوم" : r == 2 ? "كل أسبوع" : "مرة واحدة"; }
+    static String repeatName(int r) { return r == 1 ? "كل يوم" : r == 2 ? "كل أسبوع" : r == 3 ? "كل شهر" : "مرة واحدة"; }
 }

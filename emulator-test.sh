@@ -72,3 +72,29 @@ sleep 14
 shot E1-after-kill
 adb shell dumpsys audio | grep -c 'state:started' > out/audio-E.txt
 adb shell dumpsys notification --noredact | grep -E 'pkg=com.mahmoud' | head -3 > out/notif-E.txt
+# ---- F: v1.8 features: early heads-up + snooze choice (seeded appointment)
+adb shell am force-stop $P
+NOW=$(adb shell date +%s | tr -d '\r')
+python3 - "$NOW" <<'P'
+import sys,json
+now=int(sys.argv[1])*1000
+a=[{"id":424242,"title":"اختبار مبكر","notes":"ن","time":now+100000,"sound":"","soundName":"","repeat":3,"enabled":True,"backup":False,"early":1,"snoozeAt":0}]
+x='<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map>\n<string name="list">'+json.dumps(a)+'</string>\n</map>\n'
+open('out/appts.xml','w').write(x)
+P
+adb push out/appts.xml /data/local/tmp/appts.xml >/dev/null 2>&1
+adb shell "run-as $P sh -c 'mkdir -p /data/user_de/0/$P/shared_prefs; true'"
+adb shell "run-as $P sh -c 'cp /data/local/tmp/appts.xml /data/user_de/0/$P/shared_prefs/appts.xml'" > out/seed.txt 2>&1
+adb shell am start -W -n $P/.MainActivity >/dev/null 2>&1
+sleep 2
+shot F0-seeded
+sleep 45
+adb shell dumpsys notification --noredact | grep -E "pkg=$P" | grep -o "channel=[a-z_]*" | sort | uniq > out/F-channels-at-early.txt
+shot F1-early
+adb shell cmd statusbar expand-notifications; sleep 1; shot F1b-shade; adb shell cmd statusbar collapse
+sleep 60
+shot F2-ring
+tapt '5 د' >> out/tap.txt
+sleep 2
+shot F3-after-snooze
+adb shell "run-as $P sh -c 'cat /data/user_de/0/$P/shared_prefs/appts.xml'" > out/F-prefs.txt 2>&1

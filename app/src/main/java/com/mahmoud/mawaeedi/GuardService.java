@@ -38,23 +38,53 @@ public class GuardService extends Service {
         return START_STICKY;
     }
 
+    void early(Appt a, long now) {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            NotificationChannel ch = new NotificationChannel("early", "تنبيه مبكر", NotificationManager.IMPORTANCE_HIGH);
+            nm.createNotificationChannel(ch);
+            long mins = Math.max(1, (a.time - now + 30000) / 60000);
+            PendingIntent open = PendingIntent.getActivity(this, 10, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            Notification n = new Notification.Builder(this, "early").setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle("بعد " + mins + " دقيقة: " + (a.title.isEmpty() ? "موعد" : a.title))
+                .setContentText(a.notes.isEmpty() ? "موعدك قرّب" : a.notes)
+                .setAutoCancel(true).setContentIntent(open).build();
+            nm.notify((int) (a.id % 100000) + 5000, n);
+            Diag.log(this, "تنبيه مبكر: " + a.title + " بعد " + mins + " د");
+        } catch (Throwable t) { Diag.log(this, "التنبيه المبكر فشل: " + t.getMessage()); }
+    }
+
+    void ring(Appt a, String why) {
+        Diag.log(this, "الحارس: " + why + " (" + a.title + ")");
+        try { startForegroundService(new Intent(this, RingService.class).putExtra("id", a.id).putExtra("src", "guard")); }
+        catch (Throwable t) { Diag.log(this, "الحارس: فشل تشغيل الرنين " + t.getMessage()); }
+    }
+
     void doTick() {
         long now = System.currentTimeMillis();
         long next = Long.MAX_VALUE;
         for (Appt a : Appt.all(this)) {
+            if (a.snoozeAt > 0) {
+                if (now >= a.snoozeAt) { a.snoozeAt = 0; Appt.put(this, a); ring(a, "انتهت الغفوة"); }
+                else next = Math.min(next, a.snoozeAt);
+            }
             if (!a.enabled) continue;
-            if (a.time <= now + 800 && a.time > now - 90000) {
-                Diag.log(this, "الحارس: وقت الموعد وصل (" + a.title + ")");
-                try { startForegroundService(new Intent(this, RingService.class).putExtra("id", a.id).putExtra("src", "guard")); }
-                catch (Throwable t) { Diag.log(this, "الحارس: فشل تشغيل الرنين " + t.getMessage()); }
-            } else if (a.time > now) next = Math.min(next, a.time);
+            if (a.early > 0) {
+                long et = a.time - a.early * 60000L;
+                String key = "early_" + a.id + "_" + a.time;
+                if (now >= et && now < a.time - 5000 && Appt.sp(this).getLong(key, 0) == 0) {
+                    Appt.sp(this).edit().putLong(key, now).commit();
+                    early(a, now);
+                } else if (now < et) next = Math.min(next, et);
+            }
+            if (a.time <= now + 800 && a.time > now - 90000) ring(a, "وقت الموعد وصل");
+            else if (a.time > now) next = Math.min(next, a.time);
         }
         if (next == Long.MAX_VALUE) {
-            // nothing upcoming (or just rang): linger a little then stop
             h.postDelayed(() -> {
-                boolean any = false;
                 long t = System.currentTimeMillis();
-                for (Appt a : Appt.all(this)) if (a.enabled && a.time > t) any = true;
+                boolean any = false;
+                for (Appt a : Appt.all(this)) if ((a.enabled && a.time > t) || a.snoozeAt > t) any = true;
                 if (any) doTick(); else { Diag.log(this, "الحارس وقف (مفيش مواعيد جاية)"); stopSelf(); }
             }, 5000);
             return;

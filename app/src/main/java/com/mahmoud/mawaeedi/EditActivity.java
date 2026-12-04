@@ -17,7 +17,7 @@ public class EditActivity extends Activity {
     Appt a;
     boolean isNew;
     EditText title, notes;
-    TextView dateV, timeV, soundV, repV;
+    TextView dateV, timeV, soundV, repV, earlyV;
     Calendar cal = Calendar.getInstance();
 
     @Override protected void onCreate(Bundle b) {
@@ -58,10 +58,12 @@ public class EditActivity extends Activity {
         dateV = row(f, "التاريخ");
         timeV = row(f, "الوقت");
         repV = row(f, "التكرار");
+        earlyV = row(f, "تنبيه مبكر قبل الموعد");
         soundV = row(f, "نغمة التنبيه");
+        earlyV.setOnClickListener(v -> new AlertDialog.Builder(this).setItems(new String[]{"بدون", "قبلها بـ ٥ دقايق", "قبلها بـ ١٠ دقايق", "قبلها بـ ١٥ دقيقة", "قبلها بنص ساعة"}, (d, w) -> { a.early = new int[]{0, 5, 10, 15, 30}[w]; upd(); }).show());
         dateV.setOnClickListener(v -> new DatePickerDialog(this, (dp, y, m, d) -> { cal.set(y, m, d); upd(); }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show());
         timeV.setOnClickListener(v -> new TimePickerDialog(this, (tp, h, mi) -> { cal.set(Calendar.HOUR_OF_DAY, h); cal.set(Calendar.MINUTE, mi); upd(); }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), false).show());
-        repV.setOnClickListener(v -> new AlertDialog.Builder(this).setItems(new String[]{"مرة واحدة", "كل يوم", "كل أسبوع"}, (d, w) -> { a.repeat = w; upd(); }).show());
+        repV.setOnClickListener(v -> new AlertDialog.Builder(this).setItems(new String[]{"مرة واحدة", "كل يوم", "كل أسبوع", "كل شهر"}, (d, w) -> { a.repeat = w; upd(); }).show());
         soundV.setOnClickListener(v -> new AlertDialog.Builder(this).setItems(new String[]{"اختيار من نغمات الموبايل", "اختيار ملف صوت من الموبايل", "النغمة الافتراضية"}, (d, w) -> {
             if (w == 0) {
                 Intent i = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
@@ -133,6 +135,7 @@ public class EditActivity extends Activity {
         dateV.setText(Ui.full(cal.getTimeInMillis()));
         timeV.setText(Ui.timeOnly(cal.getTimeInMillis()));
         repV.setText(Ui.repeatName(a.repeat));
+        earlyV.setText(a.early == 0 ? "بدون" : "قبل الموعد بـ " + a.early + " دقيقة");
         soundV.setText(a.soundName.isEmpty() ? "النغمة الافتراضية للمنبه" : a.soundName);
     }
     @Override protected void onActivityResult(int req, int res, Intent d) {
@@ -169,8 +172,9 @@ public class EditActivity extends Activity {
         a.notes = notes.getText().toString().trim();
         a.time = cal.getTimeInMillis();
         a.enabled = true;
+        a.snoozeAt = 0;
         if (a.repeat != 0) {
-            int fld = a.repeat == 1 ? Calendar.DAY_OF_YEAR : Calendar.WEEK_OF_YEAR;
+            int fld = Appt.field(a.repeat);
             Calendar c = (Calendar) cal.clone();
             while (c.getTimeInMillis() <= System.currentTimeMillis()) c.add(fld, 1);
             a.time = c.getTimeInMillis();

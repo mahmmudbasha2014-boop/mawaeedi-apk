@@ -27,7 +27,10 @@ public class RingService extends Service {
             Appt a = Appt.get(this, id);
             if (a != null) {
                 Appt s = a;
-                long t = System.currentTimeMillis() + 10 * 60000L;
+                int mins = in.getIntExtra("min", 10);
+                long t = System.currentTimeMillis() + mins * 60000L;
+                a.snoozeAt = t; Appt.put(this, a); GuardService.ensure(this);
+                Diag.log(this, "غفوة " + mins + " دقيقة");
                 AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
                 PendingIntent show = PendingIntent.getActivity(this, 1, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
                 try { am.setAlarmClock(new AlarmManager.AlarmClockInfo(t, show), Scheduler.pi(this, id)); }

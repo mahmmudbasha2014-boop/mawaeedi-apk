@@ -44,12 +44,25 @@ public class RingActivity extends Activity {
         root.addView(sp, new LinearLayout.LayoutParams(1, Ui.dp(this, 48)));
 
         Button stop = Ui.button(this, "إيقاف", 0xFFF5C451, 0xFF0B3D3A);
-        Button snooze = Ui.button(this, "غفوة ١٠ دقائق", 0x33FFFFFF, Color.WHITE);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 58));
         lp.setMargins(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
-        root.addView(stop, lp); root.addView(snooze, lp);
+        root.addView(stop, lp);
         stop.setOnClickListener(v -> { startService(new Intent(this, RingService.class).setAction("STOP")); finish(); });
-        snooze.setOnClickListener(v -> { startService(new Intent(this, RingService.class).setAction("SNOOZE").putExtra("id", id)); finish(); });
+        TextView sl = Ui.text(this, "غفوة", 15, 0xFFDDF3EF, false);
+        sl.setGravity(Gravity.CENTER);
+        root.addView(sl);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        for (int m : new int[]{5, 10, 15, 30}) {
+            Button sb = Ui.button(this, m + " د", 0x33FFFFFF, Color.WHITE);
+            sb.setTextSize(16);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, Ui.dp(this, 52), 1);
+            slp.setMargins(Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 4), 0);
+            row.addView(sb, slp);
+            sb.setOnClickListener(v -> { startService(new Intent(this, RingService.class).setAction("SNOOZE").putExtra("id", id).putExtra("min", m)); finish(); });
+        }
+        root.addView(row, new LinearLayout.LayoutParams(-1, -2));
         setContentView(root);
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(closer, new IntentFilter("com.mahmoud.mawaeedi.CLOSE"), Context.RECEIVER_NOT_EXPORTED); else registerReceiver(closer, new IntentFilter("com.mahmoud.mawaeedi.CLOSE"));
     }
