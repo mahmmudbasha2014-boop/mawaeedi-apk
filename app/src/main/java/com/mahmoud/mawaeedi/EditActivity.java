@@ -48,6 +48,10 @@ public class EditActivity extends Activity {
         f.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 30));
         sv.addView(f);
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.VERTICAL);
+        bottom.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 14));
+        root.addView(bottom);
 
         title = field("عنوان الموعد", a.title, false);
         notes = field("ملاحظات (اختياري)", a.notes, true);
@@ -84,12 +88,12 @@ public class EditActivity extends Activity {
         Button save = Ui.button(this, "حفظ", 0xFF0F8B7F, Color.WHITE);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 56));
         lp.topMargin = Ui.dp(this, 18);
-        f.addView(save, lp);
+        bottom.addView(save, lp);
         if (!isNew) {
             Button del = Ui.button(this, "حذف الموعد", 0xFFFDE4E1, 0xFFC0392B);
             LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(-1, Ui.dp(this, 52));
             lp2.topMargin = Ui.dp(this, 10);
-            f.addView(del, lp2);
+            bottom.addView(del, lp2);
             del.setOnClickListener(v -> new AlertDialog.Builder(this).setMessage("حذف هذا الموعد؟").setPositiveButton("حذف", (d, w) -> {
                 Scheduler.cancel(this, a.id); Appt.remove(this, a.id); finish();
             }).setNegativeButton("إلغاء", null).show());

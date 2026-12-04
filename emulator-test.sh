@@ -4,6 +4,7 @@ P=com.mahmoud.mawaeedi
 # ---- v1.0 (what the user installed): does it launch?
 adb install -r v10.apk > out/v10-install.txt 2>&1
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+adb shell cmd locale set-app-locales $P --locales ar-EG > out/v10-locale.txt 2>&1
 adb logcat -c
 adb shell am start -W -n $P/.MainActivity > out/v10-start.txt 2>&1
 sleep 6
@@ -15,6 +16,7 @@ adb uninstall $P >/dev/null 2>&1
 APK=app/build/outputs/apk/debug/app-debug.apk
 adb install -r $APK > out/install.txt 2>&1
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS >> out/install.txt 2>&1
+adb shell cmd locale set-app-locales $P --locales ar-EG > out/locale.txt 2>&1
 adb logcat -c
 adb shell am start -W -n $P/.MainActivity > out/start.txt 2>&1
 sleep 6
