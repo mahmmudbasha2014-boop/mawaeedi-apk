@@ -18,7 +18,12 @@ public class Scheduler {
         if (a.time <= System.currentTimeMillis() - 60000 && a.repeat == 0) return;
         PendingIntent show = PendingIntent.getActivity(c, 1, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         // setAlarmClock: exact, allowed in Doze, no special permission needed
-        am.setAlarmClock(new AlarmManager.AlarmClockInfo(Math.max(a.time, System.currentTimeMillis() + 1000), show), pi(c, a.id));
+        long when = Math.max(a.time, System.currentTimeMillis() + 1000);
+        try {
+            am.setAlarmClock(new AlarmManager.AlarmClockInfo(when, show), pi(c, a.id));
+        } catch (Throwable t) {
+            try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi(c, a.id)); } catch (Throwable t2) { }
+        }
     }
     public static void cancel(Context c, long id) {
         ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(pi(c, id));

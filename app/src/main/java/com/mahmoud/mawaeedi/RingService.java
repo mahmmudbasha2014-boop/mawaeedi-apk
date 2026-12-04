@@ -30,7 +30,8 @@ public class RingService extends Service {
                 long t = System.currentTimeMillis() + 10 * 60000L;
                 AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
                 PendingIntent show = PendingIntent.getActivity(this, 1, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-                am.setAlarmClock(new AlarmManager.AlarmClockInfo(t, show), Scheduler.pi(this, id));
+                try { am.setAlarmClock(new AlarmManager.AlarmClockInfo(t, show), Scheduler.pi(this, id)); }
+                catch (Throwable e) { try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, Scheduler.pi(this, id)); } catch (Throwable e2) { } }
             }
             finishRing();
             return START_NOT_STICKY;
