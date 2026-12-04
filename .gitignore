@@ -1,6 +1,5 @@
-local.properties
-*.jks
-*.keystore
-*.keystore.*
 build/
 .gradle/
+local.properties
+*.jks
+out/

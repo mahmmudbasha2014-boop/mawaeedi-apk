@@ -17,18 +17,19 @@ public class Appt {
     public String soundName = "";
     public int repeat = 0;     // 0 none, 1 daily, 2 weekly
     public boolean enabled = true;
+    public boolean backup = false;
 
     JSONObject toJson() throws Exception {
         JSONObject o = new JSONObject();
         o.put("id", id); o.put("title", title); o.put("notes", notes); o.put("time", time);
-        o.put("sound", sound); o.put("soundName", soundName); o.put("repeat", repeat); o.put("enabled", enabled);
+        o.put("sound", sound); o.put("soundName", soundName); o.put("repeat", repeat); o.put("enabled", enabled); o.put("backup", backup);
         return o;
     }
     static Appt fromJson(JSONObject o) {
         Appt a = new Appt();
         a.id = o.optLong("id"); a.title = o.optString("title"); a.notes = o.optString("notes");
         a.time = o.optLong("time"); a.sound = o.optString("sound"); a.soundName = o.optString("soundName");
-        a.repeat = o.optInt("repeat"); a.enabled = o.optBoolean("enabled", true);
+        a.repeat = o.optInt("repeat"); a.enabled = o.optBoolean("enabled", true); a.backup = o.optBoolean("backup", false);
         return a;
     }
 

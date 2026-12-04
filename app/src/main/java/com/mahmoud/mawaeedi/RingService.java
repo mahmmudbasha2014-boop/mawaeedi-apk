@@ -50,7 +50,9 @@ public class RingService extends Service {
         PendingIntent fpi = PendingIntent.getActivity(this, 2, full, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         PendingIntent stop = PendingIntent.getService(this, 3, new Intent(this, RingService.class).setAction("STOP"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         PendingIntent snooze = PendingIntent.getService(this, 4, new Intent(this, RingService.class).setAction("SNOOZE").putExtra("id", id), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification n = new Notification.Builder(this, CH)
+        Notification n;
+        try {
+          n = new Notification.Builder(this, CH)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(a.title.isEmpty() ? "موعد" : a.title)
                 .setContentText(a.notes.isEmpty() ? "حان وقت موعدك" : a.notes)
@@ -58,9 +60,12 @@ public class RingService extends Service {
                 .setOngoing(true)
                 .setContentIntent(fpi)
                 .setFullScreenIntent(fpi, true)
-                .addAction(new Notification.Action.Builder(null, "إيقاف", stop).build())
-                .addAction(new Notification.Action.Builder(null, "غفوة ١٠ دقائق", snooze).build())
+                .addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_stat), "إيقاف", stop).build())
+                .addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_stat), "غفوة ١٠ دقائق", snooze).build())
                 .build();
+        } catch (Throwable t) {
+          n = new Notification.Builder(this, CH).setSmallIcon(R.drawable.ic_stat).setContentTitle(a.title.isEmpty() ? "موعد" : a.title).setContentIntent(fpi).setFullScreenIntent(fpi, true).build();
+        }
         if (Build.VERSION.SDK_INT >= 29) startForeground(77, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
         else startForeground(77, n);
 

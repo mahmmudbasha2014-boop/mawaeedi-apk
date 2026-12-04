@@ -74,6 +74,11 @@ public class EditActivity extends Activity {
             } else { a.sound = ""; a.soundName = ""; upd(); }
         }).show());
 
+        CheckBox cb = new CheckBox(this);
+        cb.setText("تنبيه احتياطي في تطبيق الساعة (لو الموعد خلال ٢٤ ساعة)");
+        cb.setTextSize(15); cb.setChecked(a.backup);
+        cb.setOnCheckedChangeListener((bv, on) -> a.backup = on);
+        f.addView(cb);
         LinearLayout btns = new LinearLayout(this);
         btns.setOrientation(LinearLayout.VERTICAL);
         Button save = Ui.button(this, "حفظ", 0xFF0F8B7F, Color.WHITE);
@@ -168,6 +173,17 @@ public class EditActivity extends Activity {
         }
         Appt.put(this, a);
         Scheduler.schedule(this, a);
+        if (a.backup && a.time - System.currentTimeMillis() < 24L * 3600000L) {
+            try {
+                Calendar bc = Calendar.getInstance(); bc.setTimeInMillis(a.time);
+                Intent ai = new Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+                    .putExtra(android.provider.AlarmClock.EXTRA_HOUR, bc.get(Calendar.HOUR_OF_DAY))
+                    .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, bc.get(Calendar.MINUTE))
+                    .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, a.title.isEmpty() ? "موعد" : a.title)
+                    .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true);
+                startActivity(ai);
+            } catch (Exception e) { }
+        }
         Toast.makeText(this, "تم الحفظ. هيرن " + Ui.full(a.time) + " الساعة " + Ui.timeOnly(a.time), Toast.LENGTH_LONG).show();
         finish();
     }

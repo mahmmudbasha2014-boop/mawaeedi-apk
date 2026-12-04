@@ -84,6 +84,14 @@ public class MainActivity extends Activity {
         });
         setContentView(root);
 
+        android.content.SharedPreferences sp = Appt.sp(this);
+        if (!sp.getBoolean("intro", false)) {
+            sp.edit().putBoolean("intro", true).commit();
+            new android.app.AlertDialog.Builder(this).setTitle("عشان التنبيه يشتغل في معاده")
+                .setMessage("١) اسمح بالإشعارات.\n٢) اضغط «ضبط البطارية» ووافق على «بدون قيود».\n٣) في موبايل شاومي: فعّل «التشغيل التلقائي» للتطبيق.\n\nبعدها جرّب زر «تجربة التنبيه بعد ١٠ ثواني».")
+                .setPositiveButton("ضبط البطارية", (dd, w) -> { askBattery(); })
+                .setNegativeButton("لاحقاً", null).show();
+        }
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
     }
@@ -110,13 +118,26 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent()) sb.append("• فعّل «الإشعارات بملء الشاشة» عشان شاشة التنبيه تظهر والموبايل مقفول.\n");
         if (Build.MANUFACTURER.toLowerCase().contains("xiaomi") || Build.MANUFACTURER.toLowerCase().contains("redmi") || Build.MANUFACTURER.toLowerCase().contains("poco"))
             sb.append("• موبايل شاومي: فعّل «التشغيل التلقائي» وخلي توفير البطارية «بدون قيود» للتطبيق. اضغط هنا.");
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (!pm.isIgnoringBatteryOptimizations(getPackageName())) sb.append("• البطارية: اضغط هنا واختار «بدون قيود» عشان النظام ما يوقفش التنبيه.\n");
+        } catch (Exception e) { }
         if (sb.length() == 0) { warn.setVisibility(View.GONE); return; }
         warn.setText(sb.toString().trim());
         warn.setVisibility(View.VISIBLE);
         warn.setOnClickListener(v -> openFix());
     }
 
+    void askBattery() {
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (!pm.isIgnoringBatteryOptimizations(getPackageName()))
+                startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+        } catch (Exception e) { }
+    }
+
     void openFix() {
+        askBattery();
         try {
             Intent i = new Intent();
             i.setComponent(new ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"));
