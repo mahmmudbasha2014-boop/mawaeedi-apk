@@ -22,7 +22,6 @@ public class EditActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         long id = getIntent().getLongExtra("id", -1);
         a = id == -1 ? null : Appt.get(this, id);
         isNew = a == null;
@@ -99,6 +98,7 @@ public class EditActivity extends Activity {
             }).setNegativeButton("إلغاء", null).show());
         }
         save.setOnClickListener(v -> save());
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         setContentView(root);
         upd();
     }

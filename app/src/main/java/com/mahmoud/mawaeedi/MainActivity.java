@@ -22,7 +22,6 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFFF4F7F6);
 
@@ -82,6 +81,7 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "هيرن بعد ١٠ ثواني. اقفل الشاشة لو عايز تجرب وهي مقفولة", Toast.LENGTH_LONG).show();
             refresh();
         });
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         setContentView(root);
 
         android.content.SharedPreferences sp = Appt.sp(this);
