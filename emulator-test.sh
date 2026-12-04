@@ -26,8 +26,9 @@ adb logcat -c
 adb shell am start -W -n $P/.MainActivity > out/start.txt 2>&1
 sleep 5
 shot A1-first-launch
-tapt 'السماح' > out/tap.txt; tapt 'Allow' >> out/tap.txt; sleep 2
-shot A2-perm-page
+shot A1b
+adb shell input keyevent 4; sleep 1
+shot A2-perm-page-no-notif
 adb shell input keyevent 4; sleep 1
 shot A3-main-banner
 # ---- B: permission granted, 10-second test button, app in foreground
@@ -35,7 +36,6 @@ adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell am force-stop $P
 adb shell am start -W -n $P/.MainActivity > out/start2.txt 2>&1
 sleep 3
-adb shell input keyevent 4; sleep 1
 shot B1-main
 tapt 'تجربة' >> out/tap.txt
 sleep 15
