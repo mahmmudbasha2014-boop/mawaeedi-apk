@@ -39,8 +39,20 @@ public class RingService extends Service {
         long id = in == null ? -1 : in.getLongExtra("id", -1);
         Appt a = Appt.get(this, id);
         if (a == null) { Diag.log(this, "الخدمة: الموعد مش موجود"); stopSelf(); return START_NOT_STICKY; }
+        long nowT = System.currentTimeMillis();
+        long lastR = Appt.sp(this).getLong("ring_" + id, 0);
+        if (nowT - lastR < 40000L) { Diag.log(this, "تجاهل تشغيل مكرر (مسار تاني رنّ فعلاً)"); if (curId == -1) {
+                try {
+                    NotificationChannel c0 = new NotificationChannel("guard", "المواعيد شغالة", NotificationManager.IMPORTANCE_LOW);
+                    ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(c0);
+                    startForeground(79, new Notification.Builder(this, "guard").setSmallIcon(R.drawable.ic_stat).setContentTitle("مواعيدي").build());
+                } catch (Throwable t) { }
+                stopSelf();
+            }
+            return START_NOT_STICKY; }
+        Appt.sp(this).edit().putLong("ring_" + id, nowT).commit();
         curId = id;
-        Diag.log(this, "الخدمة بدأت");
+        Diag.log(this, "الخدمة بدأت" + (in.getStringExtra("src") != null ? " (من الحارس)" : ""));
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         NotificationChannel ch = new NotificationChannel(CH, "تنبيه المواعيد", NotificationManager.IMPORTANCE_HIGH);
         ch.setSound(null, null);

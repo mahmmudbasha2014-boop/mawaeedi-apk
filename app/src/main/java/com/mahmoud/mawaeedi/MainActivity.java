@@ -80,11 +80,20 @@ public class MainActivity extends Activity {
         test.setGravity(Gravity.CENTER);
         test.setPadding(0, Ui.dp(this, 10), 0, 0);
         bar.addView(test);
-        TextView st = Ui.text(this, "الأذونات وحالة آخر تنبيه", 13, 0xFF5E6F6C, false);
-        st.setGravity(Gravity.CENTER);
-        st.setPadding(0, Ui.dp(this, 8), 0, 0);
-        bar.addView(st);
-        st.setOnClickListener(v -> startActivity(new Intent(this, PermActivity.class)));
+        LinearLayout links = new LinearLayout(this);
+        links.setOrientation(LinearLayout.HORIZONTAL);
+        links.setPadding(0, Ui.dp(this, 6), 0, 0);
+        TextView lg = Ui.text(this, "إظهار السجل", 14, 0xFF0B3D3A, true);
+        lg.setGravity(Gravity.CENTER); lg.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
+        lg.setBackground(Ui.round(0xFFE3EFEC, 12, this));
+        TextView pm = Ui.text(this, "الأذونات", 14, 0xFF0B3D3A, true);
+        pm.setGravity(Gravity.CENTER); pm.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
+        pm.setBackground(Ui.round(0xFFE3EFEC, 12, this));
+        LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, -2, 1); l1.setMargins(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0);
+        links.addView(lg, l1); links.addView(pm, l1);
+        bar.addView(links);
+        lg.setOnClickListener(v -> new android.app.AlertDialog.Builder(this).setTitle("سجل التنبيه").setMessage(Diag.get(this)).setPositiveButton("تمام", null).show());
+        pm.setOnClickListener(v -> startActivity(new Intent(this, PermActivity.class)));
         root.addView(bar, bp);
         add.setOnClickListener(v -> startActivity(new Intent(this, EditActivity.class)));
         test.setOnClickListener(v -> {
@@ -113,7 +122,10 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override protected void onResume() { super.onResume(); refresh(); }
+    android.os.Handler ah = new android.os.Handler(android.os.Looper.getMainLooper());
+    Runnable auto = new Runnable() { @Override public void run() { try { refresh(); } catch (Throwable t) { } ah.postDelayed(this, 3000); } };
+    @Override protected void onResume() { super.onResume(); GuardService.ensure(this); ah.removeCallbacks(auto); ah.post(auto); }
+    @Override protected void onPause() { super.onPause(); ah.removeCallbacks(auto); }
 
     void refresh() {
         Scheduler.rescheduleAll(this);

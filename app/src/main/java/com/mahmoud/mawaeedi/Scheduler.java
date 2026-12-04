@@ -11,9 +11,15 @@ public class Scheduler {
         i.setData(android.net.Uri.parse("mawaeedi://appt/" + id));
         return PendingIntent.getBroadcast(c, (int) (id % 100000), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
+    static PendingIntent pi2(Context c, long id) {
+        Intent i = new Intent(c, AlarmReceiver.class).putExtra("id", id);
+        i.setData(android.net.Uri.parse("mawaeedi://appt2/" + id));
+        return PendingIntent.getBroadcast(c, (int) (id % 100000) + 1000000, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
     public static void schedule(Context c, Appt a) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         am.cancel(pi(c, a.id));
+        am.cancel(pi2(c, a.id));
         if (!a.enabled) return;
         if (a.time <= System.currentTimeMillis() - 60000 && a.repeat == 0) return;
         PendingIntent show = PendingIntent.getActivity(c, 1, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
@@ -21,12 +27,18 @@ public class Scheduler {
         long when = Math.max(a.time, System.currentTimeMillis() + 1000);
         try {
             am.setAlarmClock(new AlarmManager.AlarmClockInfo(when, show), pi(c, a.id));
+            Diag.log(c, "جدولت (alarmClock) بعد " + (when - System.currentTimeMillis()) / 1000 + " ثانية");
         } catch (Throwable t) {
+            Diag.log(c, "alarmClock فشل: " + t.getMessage());
             try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi(c, a.id)); } catch (Throwable t2) { }
         }
+        try { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when + 2000, pi2(c, a.id)); }
+        catch (Throwable t) { try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when + 2000, pi2(c, a.id)); } catch (Throwable t2) { } }
+        GuardService.ensure(c);
     }
     public static void cancel(Context c, long id) {
-        ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(pi(c, id));
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        am.cancel(pi(c, id)); am.cancel(pi2(c, id));
     }
     public static void rescheduleAll(Context c) {
         long now = System.currentTimeMillis();

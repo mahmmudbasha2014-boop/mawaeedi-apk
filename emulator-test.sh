@@ -61,3 +61,14 @@ adb logcat -d | grep -E "FATAL EXCEPTION|Caused by|at com.mahmoud|SecurityExcept
 adb shell am force-stop $P
 adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -p $P > out/boot-bc.txt 2>&1
 sleep 2; adb shell dumpsys alarm | grep -c "$P" > out/alarms-after-boot.txt
+adb shell dumpsys activity services $P | grep -E 'GuardService|RingService' | head > out/services-end.txt
+# ---- E: swipe app away from recents, alarm must still ring
+adb shell am start -W -n $P/.MainActivity >/dev/null 2>&1; sleep 3
+tapt 'تجربة التنبيه بعد' >> out/tap.txt
+sleep 1
+adb shell input keyevent 3; sleep 1
+adb shell am kill $P
+sleep 14
+shot E1-after-kill
+adb shell dumpsys audio | grep -c 'state:started' > out/audio-E.txt
+adb shell dumpsys notification --noredact | grep -E 'pkg=com.mahmoud' | head -3 > out/notif-E.txt
