@@ -22,6 +22,18 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        try { build(b); }
+        catch (Throwable t) {
+            java.io.StringWriter sw = new java.io.StringWriter();
+            t.printStackTrace(new java.io.PrintWriter(sw));
+            TextView tv = new TextView(this);
+            tv.setPadding(30, 60, 30, 30); tv.setTextSize(12); tv.setTextIsSelectable(true);
+            tv.setText("حصل خطأ. صوّر الشاشة دي وابعتها:\n\n" + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL + " Android " + android.os.Build.VERSION.RELEASE + "\n" + sw);
+            ScrollView sv = new ScrollView(this); sv.addView(tv); setContentView(sv);
+        }
+    }
+
+    void build(Bundle b) {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFFF4F7F6);
 
