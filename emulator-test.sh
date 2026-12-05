@@ -98,3 +98,27 @@ tapt '5 د' >> out/tap.txt
 sleep 2
 shot F3-after-snooze
 adb shell "run-as $P sh -c 'cat /data/user_de/0/$P/shared_prefs/appts.xml'" > out/F-prefs.txt 2>&1
+# ---- G: v1.9 categories + filter
+adb shell am force-stop $P
+NOW=$(adb shell date +%s | tr -d '\r')
+python3 - "$NOW" <<'P'
+import sys,json
+now=int(sys.argv[1])*1000
+H=3600000
+a=[{"id":1001,"title":"اجتماع الشغل","notes":"","time":now+2*H,"sound":"","soundName":"","repeat":0,"enabled":True,"backup":False,"early":0,"snoozeAt":0,"cat":1},
+{"id":1002,"title":"دكتور الأسنان","notes":"","time":now+5*H,"sound":"","soundName":"","repeat":3,"enabled":True,"backup":False,"early":10,"snoozeAt":0,"cat":3},
+{"id":1003,"title":"عيد ميلاد","notes":"","time":now+30*H,"sound":"","soundName":"","repeat":0,"enabled":True,"backup":False,"early":0,"snoozeAt":0,"cat":2}]
+open('out/appts.xml','w').write('<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map>\n<string name="list">'+json.dumps(a)+'</string>\n</map>\n')
+P
+adb push out/appts.xml /data/local/tmp/appts.xml >/dev/null 2>&1
+adb shell "run-as $P sh -c 'cp /data/local/tmp/appts.xml /data/user_de/0/$P/shared_prefs/appts.xml'"
+adb shell am start -W -n $P/.MainActivity >/dev/null 2>&1; sleep 3
+shot G1-categories
+tapt 'شغل' > out/tapG.txt; sleep 1
+shot G2-filter-work
+tapt 'نسخ احتياطي' >> out/tapG.txt; sleep 1
+shot G3-backup-menu
+adb shell input keyevent 4; sleep 1
+adb shell am start -W -n $P/.EditActivity --el id 1001 >/dev/null 2>&1; sleep 2
+shot G4-edit
+adb logcat -d | grep -E "FATAL EXCEPTION" | head -5 > out/crashG.txt

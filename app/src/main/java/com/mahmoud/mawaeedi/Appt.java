@@ -18,6 +18,9 @@ public class Appt {
     public int repeat = 0;     // 0 none, 1 daily, 2 weekly
     public boolean enabled = true;
     public boolean backup = false;
+    public int cat = 0;         // 0 none, 1 work, 2 personal, 3 health, 4 other
+    static final String[] CAT = {"بدون تصنيف", "شغل", "شخصي", "صحة", "أخرى"};
+    static final int[] CATC = {0xFFB0BEBB, 0xFF2F6FDE, 0xFF8E44AD, 0xFFD9534F, 0xFFE0A100};
     public int early = 0;       // minutes before to give a heads-up, 0 = none
     public long snoozeAt = 0;   // when a snoozed ring should come back, 0 = none
     static int field(int r) { return r == 1 ? Calendar.DAY_OF_YEAR : r == 2 ? Calendar.WEEK_OF_YEAR : Calendar.MONTH; }
@@ -25,14 +28,14 @@ public class Appt {
     JSONObject toJson() throws Exception {
         JSONObject o = new JSONObject();
         o.put("id", id); o.put("title", title); o.put("notes", notes); o.put("time", time);
-        o.put("sound", sound); o.put("soundName", soundName); o.put("repeat", repeat); o.put("enabled", enabled); o.put("backup", backup); o.put("early", early); o.put("snoozeAt", snoozeAt);
+        o.put("sound", sound); o.put("soundName", soundName); o.put("repeat", repeat); o.put("enabled", enabled); o.put("backup", backup); o.put("early", early); o.put("cat", cat); o.put("snoozeAt", snoozeAt);
         return o;
     }
     static Appt fromJson(JSONObject o) {
         Appt a = new Appt();
         a.id = o.optLong("id"); a.title = o.optString("title"); a.notes = o.optString("notes");
         a.time = o.optLong("time"); a.sound = o.optString("sound"); a.soundName = o.optString("soundName");
-        a.repeat = o.optInt("repeat"); a.enabled = o.optBoolean("enabled", true); a.backup = o.optBoolean("backup", false); a.early = o.optInt("early", 0); a.snoozeAt = o.optLong("snoozeAt", 0);
+        a.repeat = o.optInt("repeat"); a.enabled = o.optBoolean("enabled", true); a.backup = o.optBoolean("backup", false); a.early = o.optInt("early", 0); a.cat = o.optInt("cat", 0); a.snoozeAt = o.optLong("snoozeAt", 0);
         return a;
     }
 
@@ -52,6 +55,7 @@ public class Appt {
             JSONArray arr = new JSONArray();
             for (Appt a : l) arr.put(a.toJson());
             sp(c).edit().putString("list", arr.toString()).commit();
+            NextWidget.refresh(c);
         } catch (Exception e) { }
     }
     public static Appt get(Context c, long id) {

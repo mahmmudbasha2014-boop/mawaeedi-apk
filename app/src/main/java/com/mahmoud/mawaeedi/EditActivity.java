@@ -17,7 +17,7 @@ public class EditActivity extends Activity {
     Appt a;
     boolean isNew;
     EditText title, notes;
-    TextView dateV, timeV, soundV, repV, earlyV;
+    TextView dateV, timeV, soundV, repV, earlyV, catV;
     Calendar cal = Calendar.getInstance();
 
     @Override protected void onCreate(Bundle b) {
@@ -58,6 +58,8 @@ public class EditActivity extends Activity {
         dateV = row(f, "التاريخ");
         timeV = row(f, "الوقت");
         repV = row(f, "التكرار");
+        catV = row(f, "التصنيف");
+        catV.setOnClickListener(v -> new AlertDialog.Builder(this).setItems(Appt.CAT, (d, w) -> { a.cat = w; upd(); }).show());
         earlyV = row(f, "تنبيه مبكر قبل الموعد");
         soundV = row(f, "نغمة التنبيه");
         earlyV.setOnClickListener(v -> new AlertDialog.Builder(this).setItems(new String[]{"بدون", "قبلها بـ ٥ دقايق", "قبلها بـ ١٠ دقايق", "قبلها بـ ١٥ دقيقة", "قبلها بنص ساعة"}, (d, w) -> { a.early = new int[]{0, 5, 10, 15, 30}[w]; upd(); }).show());
@@ -135,6 +137,7 @@ public class EditActivity extends Activity {
         dateV.setText(Ui.full(cal.getTimeInMillis()));
         timeV.setText(Ui.timeOnly(cal.getTimeInMillis()));
         repV.setText(Ui.repeatName(a.repeat));
+        catV.setText("● " + Appt.CAT[a.cat]); catV.setTextColor(Appt.CATC[a.cat]);
         earlyV.setText(a.early == 0 ? "بدون" : "قبل الموعد بـ " + a.early + " دقيقة");
         soundV.setText(a.soundName.isEmpty() ? "النغمة الافتراضية للمنبه" : a.soundName);
     }
