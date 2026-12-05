@@ -113,6 +113,8 @@ P
 adb push out/appts.xml /data/local/tmp/appts.xml >/dev/null 2>&1
 adb shell "run-as $P sh -c 'cp /data/local/tmp/appts.xml /data/user_de/0/$P/shared_prefs/appts.xml'"
 adb shell am start -W -n $P/.MainActivity >/dev/null 2>&1; sleep 3
+adb shell input keyevent 4; sleep 1
+adb shell am start -W -n $P/.MainActivity >/dev/null 2>&1; sleep 2
 shot G1-categories
 tapt 'شغل' > out/tapG.txt; sleep 1
 shot G2-filter-work
